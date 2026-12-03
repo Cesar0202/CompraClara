@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from backend.app.deps import get_dw_engine
@@ -60,3 +63,19 @@ app.include_router(contrataciones.router, prefix="/api/v1")
 app.include_router(geografia.router, prefix="/api/v1")
 app.include_router(anomalias.router, prefix="/api/v1")
 app.include_router(observabilidad.router, prefix="/api/v1")
+
+# Serve compiled React SPA in single-service deployments (e.g. Render)
+_FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if _FRONTEND_DIST.is_dir():
+    _assets_dir = _FRONTEND_DIST / "assets"
+    if _assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(_assets_dir)), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def serve_spa(full_path: str):
+        if full_path.startswith(("api/", "docs", "redoc", "openapi.json", "health")):
+            raise HTTPException(status_code=404, detail="Not found")
+        target = _FRONTEND_DIST / full_path
+        if full_path and target.is_file():
+            return FileResponse(str(target))
+        return FileResponse(str(_FRONTEND_DIST / "index.html"))

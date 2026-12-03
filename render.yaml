@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: compraclara
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: LAKE_BACKEND
+        value: local
+      - key: DATABASE_URL
+        fromDatabase:
+          name: compraclara-db
+          property: connectionString
+
+databases:
+  - name: compraclara-db
+    plan: free
+    databaseName: compraclara_dw
+    user: compraclara
