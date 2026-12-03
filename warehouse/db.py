@@ -197,6 +197,8 @@ def get_engine(settings: Settings | None = None) -> Engine:
     url = cfg.database_url
     if url.startswith("postgres://"):
         url = url.replace("postgres://", "postgresql+psycopg2://", 1)
+    elif url.startswith("postgresql://"):
+        url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
     if url.startswith("sqlite:///"):
         db_path = Path(url.replace("sqlite:///", "", 1))
         db_path.parent.mkdir(parents=True, exist_ok=True)
