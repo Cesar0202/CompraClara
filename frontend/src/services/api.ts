@@ -25,7 +25,8 @@ export function formatPEN(amount: number | null | undefined): string {
   }).format(amount);
 }
 
-export function formatCompactPEN(amount: number): string {
+export function formatCompactPEN(amount: number | null | undefined): string {
+  if (amount === null || amount === undefined || Number.isNaN(amount)) return "S/ 0";
   if (amount >= 1e9) return `S/ ${(amount / 1e9).toFixed(2)} B`;
   if (amount >= 1e6) return `S/ ${(amount / 1e6).toFixed(2)} M`;
   if (amount >= 1e3) return `S/ ${(amount / 1e3).toFixed(1)} K`;

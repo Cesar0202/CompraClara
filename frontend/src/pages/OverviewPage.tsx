@@ -44,20 +44,21 @@ interface OverviewResponse {
 const DONUT_COLORS = ["#1E3A8A", "#2563EB", "#10B981", "#F59E0B", "#64748B"];
 
 const TreemapTile: React.FC<any> = (props) => {
-  const { x, y, width, height, name, size, fill } = props;
-  if (!width || !height || width < 4 || height < 4) return <g />;
+  const { depth, x, y, width, height, name, size, value, fill } = props;
+  if (depth === 0 || !width || !height || width < 4 || height < 4) return <g />;
+  const amount = Number(size ?? value ?? 0);
   return (
     <g>
       <rect x={x} y={y} width={width} height={height} fill={fill || "#1E3A8A"} rx={4} stroke="#FFFFFF" strokeWidth={1.5} />
       {width > 70 && height > 36 && (
         <>
           <text x={x + 8} y={y + 18} fill="#FFFFFF" fontSize={11} fontWeight={600}>
-            {String(name).length > Math.floor(width / 7)
-              ? String(name).slice(0, Math.floor(width / 7)) + "…"
+            {String(name || "").length > Math.floor(width / 7)
+              ? String(name || "").slice(0, Math.floor(width / 7)) + "…"
               : name}
           </text>
           <text x={x + 8} y={y + 34} fill="#E2E8F0" fontSize={10}>
-            {formatCompactPEN(size)}
+            {formatCompactPEN(amount)}
           </text>
         </>
       )}
