@@ -67,7 +67,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-30 w-64 bg-[#0B1220] text-slate-200 flex flex-col border-r border-slate-800/80 transform transition-transform duration-200 lg:translate-x-0 lg:static ${
+        className={`fixed inset-y-0 left-0 z-30 w-64 bg-[#0B1220] text-slate-200 flex flex-col border-r border-slate-800/80 transform transition-transform duration-200 lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen shrink-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
