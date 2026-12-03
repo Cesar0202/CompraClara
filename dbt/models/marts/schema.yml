@@ -1,0 +1,26 @@
+version: 2
+
+models:
+  - name: stg_adjudicaciones
+    description: "Adjudicaciones normalizadas enriquecidas con dimensiones de entidad, proveedor, ubicación y tiempo."
+    columns:
+      - name: adjudicacion_id
+        tests:
+          - unique
+          - not_null
+      - name: ocid
+        tests:
+          - not_null
+      - name: monto_adjudicado
+        tests:
+          - not_null
+
+  - name: mart_resumen_nacional
+    description: "Tabla analítica Gold agregada por año, mes, departamento y objeto contractual."
+    columns:
+      - name: anio
+        tests:
+          - not_null
+      - name: total_adjudicaciones
+        tests:
+          - not_null

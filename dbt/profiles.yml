@@ -1,0 +1,12 @@
+compraclara:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('POSTGRES_HOST', 'postgres') }}"
+      user: "{{ env_var('POSTGRES_USER', 'compraclara') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD', 'compraclara_pass') }}"
+      port: "{{ env_var('POSTGRES_PORT', '5432') | int }}"
+      dbname: "{{ env_var('POSTGRES_DB', 'compraclara_dw') }}"
+      schema: public
+      threads: 4

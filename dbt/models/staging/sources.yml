@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: compraclara_raw_dw
+    schema: public
+    tables:
+      - name: fact_adjudicaciones
+      - name: fact_contratos
+      - name: dim_entidades
+      - name: dim_proveedores
+      - name: dim_procedimientos
+      - name: dim_tiempo
+      - name: dim_ubicacion

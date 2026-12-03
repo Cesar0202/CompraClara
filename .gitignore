@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Environment
+.env
+.env.local
+
+# Data Lake & Local DB Artifacts (never commit raw/processed data dumps)
+data_lake/bronze/*
+!data_lake/bronze/.gitkeep
+data_lake/silver/*
+!data_lake/silver/.gitkeep
+data_lake/gold/*
+!data_lake/gold/.gitkeep
+data_lake/*.db
+data_lake/*.sqlite
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+
+# Airflow
+orchestration/logs/
+orchestration/plugins/__pycache__/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# IDE
+.vscode/
+.idea/
+*.log

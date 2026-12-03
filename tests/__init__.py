@@ -1,0 +1,1 @@
+"""CompraClara automated test suite."""

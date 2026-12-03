@@ -1,0 +1,1 @@
+"""CompraClara FastAPI backend package."""

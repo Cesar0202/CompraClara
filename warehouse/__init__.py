@@ -1,0 +1,1 @@
+"""CompraClara Data Warehouse package."""
