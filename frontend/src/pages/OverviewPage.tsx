@@ -29,6 +29,9 @@ interface OverviewResponse {
   distribucion_objeto: { objeto_contractual: string; cantidad: number; monto_pen: number }[];
   evolucion_mensual: { periodo: string; cantidad: number; monto_pen: number }[];
   distribucion_geografica: { departamento: string; cantidad: number; monto_pen: number }[];
+  distribucion_procedimiento?: { tipo_procedimiento: string; cantidad: number; monto_pen: number }[];
+  competencia_postores?: { rango_postores: string; cantidad: number; monto_pen: number }[];
+  variacion_referencial?: { rango_variacion: string; cantidad: number; monto_pen: number }[];
   filtros_disponibles: {
     anios: number[];
     departamentos: string[];
@@ -73,7 +76,16 @@ export const OverviewPage: React.FC = () => {
   }
   if (error || !data) return <div className="text-sm text-red-600 py-8">Error al cargar el resumen nacional.</div>;
 
-  const { kpis, distribucion_objeto, evolucion_mensual, distribucion_geografica, filtros_disponibles } = data;
+  const {
+    kpis,
+    distribucion_objeto,
+    evolucion_mensual,
+    distribucion_geografica,
+    distribucion_procedimiento = [],
+    competencia_postores = [],
+    variacion_referencial = [],
+    filtros_disponibles,
+  } = data;
   const totalObjetoMonto = distribucion_objeto.reduce((acc, item) => acc + item.monto_pen, 0) || 1;
 
   return (
@@ -334,6 +346,75 @@ export const OverviewPage: React.FC = () => {
                 formatter={(v: number) => [formatPEN(v), "Monto Adjudicado"]}
               />
               <Bar dataKey="monto_pen" fill="#2563EB" radius={[0, 6, 6, 0]} barSize={18} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Competencia y Tipo de Procedimiento */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white p-6 rounded-xl border border-slate-200/80 shadow-sm">
+          <div className="mb-4">
+            <h2 className="text-sm font-semibold text-slate-900">Competencia por N° de Postores</h2>
+            <p className="text-xs text-slate-500">Cantidad de adjudicaciones según número de postores participantes</p>
+          </div>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={competencia_postores}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                <XAxis dataKey="rango_postores" tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false} />
+                <Tooltip
+                  contentStyle={{ borderRadius: "10px", border: "1px solid #E2E8F0", fontSize: "12px" }}
+                  formatter={(v: number, name: string) =>
+                    name === "monto_pen" ? [formatPEN(v), "Monto"] : [formatNumber(v), "Adjudicaciones"]
+                  }
+                />
+                <Bar dataKey="cantidad" name="Adjudicaciones" fill="#0F766E" radius={[6, 6, 0, 0]} barSize={32} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="bg-white p-6 rounded-xl border border-slate-200/80 shadow-sm">
+          <div className="mb-4">
+            <h2 className="text-sm font-semibold text-slate-900">Gasto por Tipo de Procedimiento</h2>
+            <p className="text-xs text-slate-500">Top mecanismos de contratación (PEN)</p>
+          </div>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={distribucion_procedimiento} layout="vertical" margin={{ left: 10, right: 20 }}>
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E2E8F0" />
+                <XAxis type="number" tickFormatter={(v) => formatCompactPEN(v)} tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false} />
+                <YAxis type="category" dataKey="tipo_procedimiento" width={160} tick={{ fontSize: 11, fill: "#334155" }} axisLine={false} tickLine={false} />
+                <Tooltip
+                  contentStyle={{ borderRadius: "10px", border: "1px solid #E2E8F0", fontSize: "12px" }}
+                  formatter={(v: number) => [formatPEN(v), "Monto Adjudicado"]}
+                />
+                <Bar dataKey="monto_pen" fill="#1E3A8A" radius={[0, 6, 6, 0]} barSize={16} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
+      {/* Variación Referencial vs Adjudicado */}
+      <div className="bg-white p-6 rounded-xl border border-slate-200/80 shadow-sm">
+        <div className="mb-4">
+          <h2 className="text-sm font-semibold text-slate-900">Variación Referencial vs. Adjudicado</h2>
+          <p className="text-xs text-slate-500">Distribución de ahorro o exceso frente al valor referencial estimado (cuando está disponible)</p>
+        </div>
+        <div className="h-60">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={variacion_referencial}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+              <XAxis dataKey="rango_variacion" tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false} />
+              <Tooltip
+                contentStyle={{ borderRadius: "10px", border: "1px solid #E2E8F0", fontSize: "12px" }}
+                formatter={(v: number) => [formatNumber(v), "Adjudicaciones"]}
+              />
+              <Bar dataKey="cantidad" name="Adjudicaciones" fill="#D97706" radius={[6, 6, 0, 0]} barSize={40} />
             </BarChart>
           </ResponsiveContainer>
         </div>

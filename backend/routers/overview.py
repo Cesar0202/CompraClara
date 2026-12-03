@@ -105,6 +105,66 @@ def get_overview(
         params,
     ).mappings().all()
 
+    by_tipo_proc = db.execute(
+        text(
+            f"""
+            SELECT
+                COALESCE(pr.tipo_procedimiento, 'No especificado') AS tipo_procedimiento,
+                COUNT(DISTINCT f.adjudicacion_id) AS cantidad,
+                COALESCE(SUM(f.monto_adjudicado), 0) AS monto_pen
+            {base_join}
+            WHERE {where_sql}
+            GROUP BY 1
+            ORDER BY monto_pen DESC
+            LIMIT 8
+            """
+        ),
+        params,
+    ).mappings().all()
+
+    by_postores = db.execute(
+        text(
+            f"""
+            SELECT
+                CASE
+                    WHEN f.cantidad_postores IS NULL THEN 'No registrado'
+                    WHEN f.cantidad_postores = 1 THEN '1 postor (único)'
+                    WHEN f.cantidad_postores BETWEEN 2 AND 3 THEN '2 a 3 postores'
+                    WHEN f.cantidad_postores BETWEEN 4 AND 5 THEN '4 a 5 postores'
+                    ELSE '6+ postores'
+                END AS rango_postores,
+                COUNT(DISTINCT f.adjudicacion_id) AS cantidad,
+                COALESCE(SUM(f.monto_adjudicado), 0) AS monto_pen
+            {base_join}
+            WHERE {where_sql}
+            GROUP BY 1
+            ORDER BY cantidad DESC
+            """
+        ),
+        params,
+    ).mappings().all()
+
+    by_variacion = db.execute(
+        text(
+            f"""
+            SELECT
+                CASE
+                    WHEN ((f.monto_adjudicado - f.monto_referencial) / f.monto_referencial) < -0.10 THEN 'Ahorro > 10%'
+                    WHEN ((f.monto_adjudicado - f.monto_referencial) / f.monto_referencial) < -0.01 THEN 'Ahorro 1% - 10%'
+                    WHEN ((f.monto_adjudicado - f.monto_referencial) / f.monto_referencial) <= 0.01 THEN 'Igual al referencial (±1%)'
+                    ELSE 'Sobre referencial (> +1%)'
+                END AS rango_variacion,
+                COUNT(DISTINCT f.adjudicacion_id) AS cantidad,
+                COALESCE(SUM(f.monto_adjudicado), 0) AS monto_pen
+            {base_join}
+            WHERE {where_sql} AND f.monto_referencial IS NOT NULL AND f.monto_referencial > 0
+            GROUP BY 1
+            ORDER BY cantidad DESC
+            """
+        ),
+        params,
+    ).mappings().all()
+
     # Available filter options
     anios = [r[0] for r in db.execute(text("SELECT DISTINCT anio FROM dim_tiempo ORDER BY anio DESC")).all()]
     deptos = [
@@ -139,6 +199,9 @@ def get_overview(
             {**dict(r), "periodo": f"{r['anio']}-{int(r['mes']):02d}"} for r in by_month
         ],
         "distribucion_geografica": [dict(r) for r in by_depto],
+        "distribucion_procedimiento": [dict(r) for r in by_tipo_proc],
+        "competencia_postores": [dict(r) for r in by_postores],
+        "variacion_referencial": [dict(r) for r in by_variacion],
         "filtros_disponibles": {
             "anios": anios,
             "departamentos": deptos,
