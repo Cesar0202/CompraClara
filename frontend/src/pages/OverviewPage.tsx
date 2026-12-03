@@ -11,6 +11,7 @@ import {
   PieChart,
   ResponsiveContainer,
   Tooltip,
+  Treemap,
   XAxis,
   YAxis,
 } from "recharts";
@@ -41,6 +42,28 @@ interface OverviewResponse {
 }
 
 const DONUT_COLORS = ["#1E3A8A", "#2563EB", "#10B981", "#F59E0B", "#64748B"];
+
+const TreemapTile: React.FC<any> = (props) => {
+  const { x, y, width, height, name, size, fill } = props;
+  if (!width || !height || width < 4 || height < 4) return <g />;
+  return (
+    <g>
+      <rect x={x} y={y} width={width} height={height} fill={fill || "#1E3A8A"} rx={4} stroke="#FFFFFF" strokeWidth={1.5} />
+      {width > 70 && height > 36 && (
+        <>
+          <text x={x + 8} y={y + 18} fill="#FFFFFF" fontSize={11} fontWeight={600}>
+            {String(name).length > Math.floor(width / 7)
+              ? String(name).slice(0, Math.floor(width / 7)) + "…"
+              : name}
+          </text>
+          <text x={x + 8} y={y + 34} fill="#E2E8F0" fontSize={10}>
+            {formatCompactPEN(size)}
+          </text>
+        </>
+      )}
+    </g>
+  );
+};
 
 export const OverviewPage: React.FC = () => {
   const [anio, setAnio] = useState<string>("");
@@ -378,21 +401,36 @@ export const OverviewPage: React.FC = () => {
 
         <div className="bg-white p-6 rounded-xl border border-slate-200/80 shadow-sm">
           <div className="mb-4">
-            <h2 className="text-sm font-semibold text-slate-900">Gasto por Tipo de Procedimiento</h2>
-            <p className="text-xs text-slate-500">Top mecanismos de contratación (PEN)</p>
+            <h2 className="text-sm font-semibold text-slate-900">Gasto por Tipo de Procedimiento (Treemap)</h2>
+            <p className="text-xs text-slate-500">Proporción del presupuesto adjudicado según mecanismo (PEN)</p>
           </div>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={distribucion_procedimiento} layout="vertical" margin={{ left: 10, right: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E2E8F0" />
-                <XAxis type="number" tickFormatter={(v) => formatCompactPEN(v)} tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false} />
-                <YAxis type="category" dataKey="tipo_procedimiento" width={160} tick={{ fontSize: 11, fill: "#334155" }} axisLine={false} tickLine={false} />
+              <Treemap
+                data={distribucion_procedimiento.map((d, idx) => ({
+                  name: d.tipo_procedimiento,
+                  size: d.monto_pen,
+                  cantidad: d.cantidad,
+                  fill: ["#1E3A8A", "#2563EB", "#0F766E", "#4F46E5", "#0284C7", "#D97706", "#475569", "#64748B"][idx % 8],
+                }))}
+                dataKey="size"
+                stroke="#FFFFFF"
+                content={<TreemapTile />}
+              >
                 <Tooltip
-                  contentStyle={{ borderRadius: "10px", border: "1px solid #E2E8F0", fontSize: "12px" }}
-                  formatter={(v: number) => [formatPEN(v), "Monto Adjudicado"]}
+                  content={({ active, payload }) => {
+                    if (!active || !payload?.length) return null;
+                    const p = payload[0].payload;
+                    return (
+                      <div className="bg-slate-900 text-white rounded-lg px-3 py-2 text-xs shadow-lg">
+                        <p className="font-semibold">{p.name}</p>
+                        <p className="text-slate-300 mt-1 tabular-nums">{formatPEN(p.size)}</p>
+                        <p className="text-slate-400 tabular-nums">{formatNumber(p.cantidad)} adjudicaciones</p>
+                      </div>
+                    );
+                  }}
                 />
-                <Bar dataKey="monto_pen" fill="#1E3A8A" radius={[0, 6, 6, 0]} barSize={16} />
-              </BarChart>
+              </Treemap>
             </ResponsiveContainer>
           </div>
         </div>

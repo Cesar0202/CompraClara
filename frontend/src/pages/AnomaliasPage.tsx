@@ -1,7 +1,17 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle } from "lucide-react";
-import { fetchApi, formatNumber } from "../services/api";
+import {
+  CartesianGrid,
+  ResponsiveContainer,
+  Scatter,
+  ScatterChart,
+  Tooltip,
+  XAxis,
+  YAxis,
+  ZAxis,
+} from "recharts";
+import { fetchApi, formatCompactPEN, formatNumber } from "../services/api";
 
 export const AnomaliasPage: React.FC = () => {
   const [severidad, setSeveridad] = useState("");
@@ -19,17 +29,25 @@ export const AnomaliasPage: React.FC = () => {
       }),
   });
 
+  const { altaPoints, mediaPoints } = useMemo(() => {
+    const items = (data?.items || []).filter((i: any) => i.valor_observado > 0);
+    return {
+      altaPoints: items.filter((i: any) => i.severidad === "alta"),
+      mediaPoints: items.filter((i: any) => i.severidad !== "alta"),
+    };
+  }, [data]);
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Detección de Anomalías Estadísticas</h1>
-        <p className="text-sm text-slate-500">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Detección de Anomalías Estadísticas</h1>
+        <p className="text-sm text-slate-500 mt-0.5">
           Análisis exploratorio mediante IQR, Z-score robusto (MAD), participación porcentual e índice HHI.
         </p>
       </div>
 
       {/* Mandatory non-accusatory disclaimer */}
-      <div className="bg-amber-50 border border-amber-300 rounded-lg p-4 flex items-start gap-3 text-sm text-amber-900">
+      <div className="bg-amber-50 border border-amber-300/80 rounded-xl p-4 flex items-start gap-3 text-sm text-amber-900">
         <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
         <div>
           <span className="font-semibold">Aviso metodológico: </span>
@@ -37,6 +55,72 @@ export const AnomaliasPage: React.FC = () => {
             "Las alertas mostradas son señales estadísticas exploratorias basadas en grupos homogéneos comparables. No constituyen prueba de corrupción, fraude o ilegalidad."}
         </div>
       </div>
+
+      {/* Scatter Plot of Anomalies */}
+      {(altaPoints.length > 0 || mediaPoints.length > 0) && (
+        <div className="bg-white p-6 rounded-xl border border-slate-200/80 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Dispersión de Señales Estadísticas (Página actual)</h2>
+              <p className="text-xs text-slate-500">Score de anomalía vs. Valor observado (escala logarítmica)</p>
+            </div>
+            <div className="flex items-center gap-4 text-xs">
+              <span className="inline-flex items-center gap-1.5 text-slate-600">
+                <span className="w-2.5 h-2.5 rounded-full bg-red-600" /> Severidad Alta
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-slate-600">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Severidad Media
+              </span>
+            </div>
+          </div>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <ScatterChart margin={{ top: 10, right: 20, bottom: 10, left: 10 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <XAxis
+                  type="number"
+                  dataKey="score_anomalia"
+                  name="Score"
+                  tick={{ fontSize: 11, fill: "#64748B" }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  type="number"
+                  dataKey="valor_observado"
+                  name="Observado"
+                  scale="log"
+                  domain={["auto", "auto"]}
+                  tickFormatter={(v) => (v >= 1000 ? formatCompactPEN(v) : String(v))}
+                  tick={{ fontSize: 11, fill: "#64748B" }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={76}
+                />
+                <ZAxis range={[60, 140]} />
+                <Tooltip
+                  cursor={{ strokeDasharray: "3 3" }}
+                  content={({ active, payload }) => {
+                    if (!active || !payload?.length) return null;
+                    const p = payload[0].payload;
+                    return (
+                      <div className="bg-slate-900 text-white rounded-lg px-3 py-2 text-xs shadow-lg max-w-xs">
+                        <p className="font-semibold truncate">{p.registro_nombre || p.registro_id}</p>
+                        <p className="text-slate-300 mt-1">{p.indicador}</p>
+                        <p className="mt-1 tabular-nums">
+                          Score: <strong>{p.score_anomalia}</strong> · Observado: <strong>{formatNumber(p.valor_observado)}</strong>
+                        </p>
+                      </div>
+                    );
+                  }}
+                />
+                <Scatter name="Severidad Alta" data={altaPoints} fill="#DC2626" fillOpacity={0.8} />
+                <Scatter name="Severidad Media" data={mediaPoints} fill="#D97706" fillOpacity={0.8} />
+              </ScatterChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
 
       <div className="bg-white p-4 rounded-lg border border-slate-200 flex flex-col sm:flex-row gap-3">
         <select
