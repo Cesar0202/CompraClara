@@ -57,7 +57,7 @@ async def add_security_headers(request, call_next):
     return response
 
 
-@app.get("/health", tags=["Sistema"])
+@app.api_route("/health", methods=["GET", "HEAD"], tags=["Sistema"])
 def health_check():
     engine = get_dw_engine()
     with engine.connect() as conn:
@@ -80,7 +80,7 @@ if _FRONTEND_DIST.is_dir():
     if _assets_dir.is_dir():
         app.mount("/assets", StaticFiles(directory=str(_assets_dir)), name="assets")
 
-    @app.get("/{full_path:path}", include_in_schema=False)
+    @app.api_route("/{full_path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     def serve_spa(full_path: str):
         if full_path.startswith(("api/", "docs", "redoc", "openapi.json", "health")):
             raise HTTPException(status_code=404, detail="Not found")
